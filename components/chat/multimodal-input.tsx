@@ -7,6 +7,7 @@ import {
   ArrowUpIcon,
   BrainIcon,
   EyeIcon,
+  ImageIcon,
   LockIcon,
   WrenchIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
   type ChatModel,
   chatModels,
   DEFAULT_CHAT_MODEL,
+  type ImageModel,
   type ModelCapabilities,
 } from "@/lib/ai/models";
 import type { Attachment, ChatMessage } from "@/lib/types";
@@ -643,6 +645,7 @@ function PureModelSelectorCompact({
   const capabilities: Record<string, ModelCapabilities> | undefined =
     modelsData?.capabilities ?? modelsData;
   const dynamicModels: ChatModel[] | undefined = modelsData?.models;
+  const dynamicImageModels: ImageModel[] = modelsData?.imageModels ?? [];
   const activeModels = dynamicModels ?? chatModels;
 
   const selectedModel =
@@ -725,64 +728,93 @@ function PureModelSelectorCompact({
               zai: "Zai",
             };
 
-            return sortedKeys.map((key) => (
-              <ModelSelectorGroup
-                heading={
-                  key === "_available"
-                    ? "Available"
-                    : (providerNames[key] ?? key)
-                }
-                key={key}
-              >
-                {grouped[key].map(({ model, curated }) => {
-                  const logoProvider = model.id.split("/")[0];
-                  return (
-                    <ModelSelectorItem
-                      className={cn(
-                        "flex w-full",
-                        model.id === selectedModel.id &&
-                          "border-b border-dashed border-foreground/50",
-                        !curated && "opacity-40 cursor-default"
-                      )}
-                      key={model.id}
-                      onSelect={() => {
-                        if (!curated) {
-                          return;
-                        }
-                        onModelChange?.(model.id);
-                        setCookie("chat-model", model.id);
-                        setOpen(false);
-                        setTimeout(() => {
-                          document
-                            .querySelector<HTMLTextAreaElement>(
-                              "[data-testid='multimodal-input']"
-                            )
-                            ?.focus();
-                        }, 50);
-                      }}
-                      value={model.id}
-                    >
-                      <ModelSelectorLogo provider={logoProvider} />
-                      <ModelSelectorName>{model.name}</ModelSelectorName>
-                      <div className="ml-auto flex items-center gap-2 text-foreground/70">
-                        {capabilities?.[model.id]?.tools && (
-                          <WrenchIcon className="size-3.5" />
-                        )}
-                        {capabilities?.[model.id]?.vision && (
-                          <EyeIcon className="size-3.5" />
-                        )}
-                        {capabilities?.[model.id]?.reasoning && (
-                          <BrainIcon className="size-3.5" />
-                        )}
-                        {!curated && (
-                          <LockIcon className="size-3 text-muted-foreground/50" />
-                        )}
-                      </div>
-                    </ModelSelectorItem>
-                  );
-                })}
-              </ModelSelectorGroup>
-            ));
+            return (
+              <>
+                {sortedKeys.map((key) => (
+                  <ModelSelectorGroup
+                    heading={
+                      key === "_available"
+                        ? "Available"
+                        : (providerNames[key] ?? key)
+                    }
+                    key={key}
+                  >
+                    {grouped[key].map(({ model, curated }) => {
+                      const logoProvider = model.id.split("/")[0];
+                      return (
+                        <ModelSelectorItem
+                          className={cn(
+                            "flex w-full",
+                            model.id === selectedModel?.id &&
+                              "border-b border-dashed border-foreground/50",
+                            !curated && "opacity-40 cursor-default"
+                          )}
+                          key={model.id}
+                          onSelect={() => {
+                            if (!curated) {
+                              return;
+                            }
+                            onModelChange?.(model.id);
+                            setCookie("chat-model", model.id);
+                            setOpen(false);
+                            setTimeout(() => {
+                              document
+                                .querySelector<HTMLTextAreaElement>(
+                                  "[data-testid='multimodal-input']"
+                                )
+                                ?.focus();
+                            }, 50);
+                          }}
+                          value={model.id}
+                        >
+                          <ModelSelectorLogo provider={logoProvider} />
+                          <ModelSelectorName>{model.name}</ModelSelectorName>
+                          <div className="ml-auto flex items-center gap-2 text-foreground/70">
+                            {capabilities?.[model.id]?.tools && (
+                              <WrenchIcon className="size-3.5" />
+                            )}
+                            {capabilities?.[model.id]?.vision && (
+                              <EyeIcon className="size-3.5" />
+                            )}
+                            {capabilities?.[model.id]?.reasoning && (
+                              <BrainIcon className="size-3.5" />
+                            )}
+                            {!curated && (
+                              <LockIcon className="size-3 text-muted-foreground/50" />
+                            )}
+                          </div>
+                        </ModelSelectorItem>
+                      );
+                    })}
+                  </ModelSelectorGroup>
+                ))}
+                {dynamicImageModels.length > 0 && (
+                  <ModelSelectorGroup heading="Image models">
+                    {dynamicImageModels.map((model) => {
+                      const logoProvider = model.id.split("/")[0];
+                      return (
+                        <ModelSelectorItem
+                          className="flex w-full cursor-default opacity-70"
+                          key={model.id}
+                          onSelect={() => {
+                            // Image models can't be selected as the chat model;
+                            // they are auto-invoked when the assistant chooses
+                            // to generate an image.
+                          }}
+                          value={model.id}
+                        >
+                          <ModelSelectorLogo provider={logoProvider} />
+                          <ModelSelectorName>{model.name}</ModelSelectorName>
+                          <div className="ml-auto flex items-center gap-2 text-foreground/70">
+                            <ImageIcon className="size-3.5" />
+                          </div>
+                        </ModelSelectorItem>
+                      );
+                    })}
+                  </ModelSelectorGroup>
+                )}
+              </>
+            );
           })()}
         </ModelSelectorList>
       </ModelSelectorContent>

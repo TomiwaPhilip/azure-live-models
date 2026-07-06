@@ -33,22 +33,7 @@ export type ImageModel = {
 
 export const chatModels: ChatModel[] = [];
 
-export const imageModels: ImageModel[] = [
-  {
-    id: "azure/dall-e-3",
-    name: "DALL-E 3",
-    provider: "azure",
-    description: "Azure OpenAI DALL-E 3 - High-quality image generation",
-    size: "1024x1024",
-  },
-  {
-    id: "azure/dall-e-2",
-    name: "DALL-E 2",
-    provider: "azure",
-    description: "Azure OpenAI DALL-E 2 - Fast image generation",
-    size: "1024x1024",
-  },
-];
+export const imageModels: ImageModel[] = [];
 
 export async function getCapabilities(): Promise<
   Record<string, ModelCapabilities>

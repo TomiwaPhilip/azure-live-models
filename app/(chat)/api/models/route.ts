@@ -1,6 +1,9 @@
 import { headers as nextHeaders } from "next/headers";
 import { getCapabilities } from "@/lib/ai/models";
-import { getConfiguredAzureChatModels } from "@/lib/ai/azure-models";
+import {
+  getConfiguredAzureChatModels,
+  getConfiguredAzureImageModels,
+} from "@/lib/ai/azure-models";
 
 export async function GET() {
   // Access request headers to opt this route out of static prerendering
@@ -13,10 +16,12 @@ export async function GET() {
 
   const curatedCapabilities = await getCapabilities();
   const configuredModels = getConfiguredAzureChatModels();
+  const configuredImageModels = getConfiguredAzureImageModels();
 
   return Response.json(
     {
       models: configuredModels,
+      imageModels: configuredImageModels,
       capabilities: Object.fromEntries(
         configuredModels.map((model) => [
           model.id,
