@@ -1,4 +1,5 @@
 import { geolocation, ipAddress } from "@vercel/functions";
+import { put } from "@vercel/blob";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -228,11 +229,46 @@ export async function POST(request: Request) {
             });
 
             const mediaType = image.mediaType || "image/png";
-            const dataUrl = `data:${mediaType};base64,${image.base64}`;
+            const ext = mediaType.split("/")[1] ?? "png";
+            const buffer = Buffer.from(image.base64, "base64");
+
+            let fileUrl: string | null = null;
+            let filename: string | undefined;
+
+            const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+            const hasRealBlobToken =
+              typeof blobToken === "string" &&
+              blobToken.length > 20 &&
+              blobToken !== "****";
+
+            if (hasRealBlobToken) {
+              try {
+                const uploadName = `generated/${id}/${generateUUID()}.${ext}`;
+                const uploaded = await put(uploadName, buffer, {
+                  access: "public",
+                  contentType: mediaType,
+                });
+                fileUrl = uploaded.url;
+                filename = uploadName.split("/").pop();
+              } catch (blobErr) {
+                console.warn(
+                  "[image-gen] Blob upload failed, falling back to data URL:",
+                  blobErr instanceof Error ? blobErr.message : blobErr
+                );
+              }
+            }
+
+            if (!fileUrl) {
+              // Fallback: inline as data URL when Blob isn't configured
+              // or upload failed. Note: this stores base64 in the DB.
+              fileUrl = `data:${mediaType};base64,${image.base64}`;
+            }
+
             dataStream.write({
               type: "file",
-              url: dataUrl,
+              url: fileUrl,
               mediaType,
+              ...(filename ? { filename } : {}),
             });
           } catch (err) {
             const errMsg =
