@@ -31,32 +31,7 @@ export type ImageModel = {
   size?: string;
 };
 
-export const chatModels: ChatModel[] = [
-  {
-    id: "azure/gpt-4o",
-    name: "GPT-4o",
-    provider: "azure",
-    description: "Azure OpenAI GPT-4o",
-  },
-  {
-    id: "azure/gpt-4-turbo",
-    name: "GPT-4 Turbo",
-    provider: "azure",
-    description: "Azure OpenAI GPT-4 Turbo",
-  },
-  {
-    id: "azure/gpt-4o-mini",
-    name: "GPT-4o Mini",
-    provider: "azure",
-    description: "Azure OpenAI GPT-4o Mini",
-  },
-  {
-    id: "azure/gpt-35-turbo",
-    name: "GPT-3.5 Turbo",
-    provider: "azure",
-    description: "Azure OpenAI GPT-3.5 Turbo",
-  },
-];
+export const chatModels: ChatModel[] = [];
 
 export const imageModels: ImageModel[] = [
   {

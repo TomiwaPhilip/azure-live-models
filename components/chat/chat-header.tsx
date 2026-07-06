@@ -1,10 +1,12 @@
 "use client";
 
-import { PanelLeftIcon } from "lucide-react";
+import { PanelLeftIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { memo } from "react";
+import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
+import type { ChatModel } from "@/lib/ai/models";
 import { VercelIcon } from "./icons";
 import { VisibilitySelector, type VisibilityType } from "./visibility-selector";
 
@@ -12,12 +14,24 @@ function PureChatHeader({
   chatId,
   selectedVisibilityType,
   isReadonly,
+  selectedModelId,
 }: {
   chatId: string;
   selectedVisibilityType: VisibilityType;
   isReadonly: boolean;
+  selectedModelId: string;
 }) {
   const { state, toggleSidebar, isMobile } = useSidebar();
+
+  const { data: modelsData } = useSWR(
+    `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/models`,
+    (url: string) => fetch(url).then((r) => r.json()),
+    { revalidateOnFocus: false, dedupingInterval: 5_000 }
+  );
+  const models: ChatModel[] = modelsData?.models ?? [];
+  const activeModel = models.find((m) => m.id === selectedModelId);
+  const activeLabel =
+    activeModel?.name ?? selectedModelId.replace(/^azure\//, "") ?? "Model";
 
   if (state === "collapsed" && !isMobile) {
     return null;
@@ -50,6 +64,15 @@ function PureChatHeader({
         />
       )}
 
+      <div
+        className="ml-1 flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-1 text-xs font-medium text-foreground"
+        data-testid="active-model-badge"
+        title={`Active model: ${selectedModelId}`}
+      >
+        <SparklesIcon className="size-3.5 text-muted-foreground" />
+        <span className="max-w-[180px] truncate">{activeLabel}</span>
+      </div>
+
       <Button
         asChild
         className="hidden rounded-lg bg-foreground px-4 text-background hover:bg-foreground/90 md:ml-auto md:flex"
@@ -71,6 +94,7 @@ export const ChatHeader = memo(PureChatHeader, (prevProps, nextProps) => {
   return (
     prevProps.chatId === nextProps.chatId &&
     prevProps.selectedVisibilityType === nextProps.selectedVisibilityType &&
-    prevProps.isReadonly === nextProps.isReadonly
+    prevProps.isReadonly === nextProps.isReadonly &&
+    prevProps.selectedModelId === nextProps.selectedModelId
   );
 });

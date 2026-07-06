@@ -81,6 +81,7 @@ export function ChatShell() {
           <ChatHeader
             chatId={chatId}
             isReadonly={isReadonly}
+            selectedModelId={currentModelId}
             selectedVisibilityType={visibilityType}
           />
 
