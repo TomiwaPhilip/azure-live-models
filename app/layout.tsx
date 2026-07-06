@@ -7,9 +7,37 @@ import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://chat.vercel.ai"),
-  title: "Next.js Chatbot Template",
-  description: "Next.js chatbot template using the AI SDK.",
+  title: {
+    default: "Azure Live Models",
+    template: "%s · Azure Live Models",
+  },
+  description:
+    "Chat with your own Azure OpenAI deployments and generate images — bring your own models, no gateway required.",
+  applicationName: "Azure Live Models",
+  keywords: [
+    "Azure OpenAI",
+    "AI chat",
+    "image generation",
+    "bring your own model",
+    "Next.js",
+  ],
+  authors: [{ name: "Tomiwa Philip" }],
+  openGraph: {
+    type: "website",
+    title: "Azure Live Models",
+    description:
+      "Chat with your own Azure OpenAI deployments and generate images.",
+    siteName: "Azure Live Models",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Azure Live Models",
+    description:
+      "Chat with your own Azure OpenAI deployments and generate images.",
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export const viewport = {
