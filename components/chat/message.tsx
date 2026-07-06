@@ -15,6 +15,7 @@ import {
 import { useDataStream } from "./data-stream-provider";
 import { DocumentToolResult } from "./document";
 import { DocumentPreview } from "./document-preview";
+import { GeneratedImage } from "./generated-image";
 import { SparklesIcon } from "./icons";
 import { MessageActions } from "./message-actions";
 import { MessageReasoning } from "./message-reasoning";
@@ -65,19 +66,39 @@ const PurePreviewMessage = ({
 
   const attachments = attachmentsFromMessage.length > 0 && (
     <div
-      className="flex flex-row justify-end gap-2"
+      className={cn(
+        "flex flex-row gap-2",
+        isAssistant ? "justify-start" : "justify-end"
+      )}
       data-testid={"message-attachments"}
     >
-      {attachmentsFromMessage.map((attachment) => (
-        <PreviewAttachment
-          attachment={{
-            name: attachment.filename ?? "file",
-            contentType: attachment.mediaType,
-            url: attachment.url,
-          }}
-          key={attachment.url}
-        />
-      ))}
+      {attachmentsFromMessage.map((attachment) => {
+        if (
+          isAssistant &&
+          typeof attachment.mediaType === "string" &&
+          attachment.mediaType.startsWith("image/")
+        ) {
+          return (
+            <GeneratedImage
+              alt={attachment.filename ?? "Generated image"}
+              fileName={attachment.filename}
+              key={attachment.url}
+              mediaType={attachment.mediaType}
+              url={attachment.url}
+            />
+          );
+        }
+        return (
+          <PreviewAttachment
+            attachment={{
+              name: attachment.filename ?? "file",
+              contentType: attachment.mediaType,
+              url: attachment.url,
+            }}
+            key={attachment.url}
+          />
+        );
+      })}
     </div>
   );
 
