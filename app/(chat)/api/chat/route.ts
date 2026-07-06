@@ -13,11 +13,13 @@ import { createResumableStreamContext } from "resumable-stream";
 import { auth, type UserType } from "@/app/(auth)/auth";
 import { entitlementsByUserType } from "@/lib/ai/entitlements";
 import {
-  allowedModelIds,
   chatModels,
-  DEFAULT_CHAT_MODEL,
   getCapabilities,
 } from "@/lib/ai/models";
+import {
+  getDefaultConfiguredAzureChatModel,
+  isConfiguredAzureChatModel,
+} from "@/lib/ai/azure-models";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
 import { getLanguageModel } from "@/lib/ai/providers";
 import { createDocument } from "@/lib/ai/tools/create-document";
@@ -80,9 +82,9 @@ export async function POST(request: Request) {
       return new ChatbotError("unauthorized:chat").toResponse();
     }
 
-    const chatModel = allowedModelIds.has(selectedChatModel)
+    const chatModel = isConfiguredAzureChatModel(selectedChatModel)
       ? selectedChatModel
-      : DEFAULT_CHAT_MODEL;
+      : getDefaultConfiguredAzureChatModel();
 
     await checkIpRateLimit(ipAddress(request));
 
@@ -182,7 +184,11 @@ export async function POST(request: Request) {
 
     const modelConfig = chatModels.find((m) => m.id === chatModel);
     const modelCapabilities = await getCapabilities();
-    const capabilities = modelCapabilities[chatModel];
+    const capabilities = modelCapabilities[chatModel] ?? {
+      tools: true,
+      vision: true,
+      reasoning: false,
+    };
     const isReasoningModel = capabilities?.reasoning === true;
     const supportsTools = capabilities?.tools === true;
 

@@ -667,13 +667,10 @@ function PureModelSelectorCompact({
         <ModelSelectorInput placeholder="Search models..." />
         <ModelSelectorList>
           {(() => {
-            const curatedIds = new Set(chatModels.map((m) => m.id));
-            const allModels = dynamicModels
-              ? [
-                  ...chatModels,
-                  ...dynamicModels.filter((m) => !curatedIds.has(m.id)),
-                ]
-              : chatModels;
+            const curatedIds = new Set(
+              (dynamicModels ?? chatModels).map((m) => m.id)
+            );
+            const allModels = dynamicModels ?? chatModels;
 
             const grouped: Record<
               string,

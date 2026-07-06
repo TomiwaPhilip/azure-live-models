@@ -1,4 +1,5 @@
-import { getAllGatewayModels, getCapabilities, isDemo } from "@/lib/ai/models";
+import { getCapabilities } from "@/lib/ai/models";
+import { getConfiguredAzureChatModels } from "@/lib/ai/azure-models";
 
 export async function GET() {
   const headers = {
@@ -6,15 +7,22 @@ export async function GET() {
   };
 
   const curatedCapabilities = await getCapabilities();
+  const configuredModels = getConfiguredAzureChatModels();
 
-  if (isDemo) {
-    const models = await getAllGatewayModels();
-    const capabilities = Object.fromEntries(
-      models.map((m) => [m.id, curatedCapabilities[m.id] ?? m.capabilities])
-    );
-
-    return Response.json({ capabilities, models }, { headers });
-  }
-
-  return Response.json(curatedCapabilities, { headers });
+  return Response.json(
+    {
+      models: configuredModels,
+      capabilities: Object.fromEntries(
+        configuredModels.map((model) => [
+          model.id,
+          curatedCapabilities[model.id] ?? {
+            tools: true,
+            vision: true,
+            reasoning: false,
+          },
+        ])
+      ),
+    },
+    { headers }
+  );
 }
