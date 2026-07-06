@@ -29,7 +29,11 @@ function PureChatHeader({
     { revalidateOnFocus: false, dedupingInterval: 5_000 }
   );
   const models: ChatModel[] = modelsData?.models ?? [];
-  const activeModel = models.find((m) => m.id === selectedModelId);
+  const imageModels: { id: string; name: string }[] =
+    modelsData?.imageModels ?? [];
+  const activeModel =
+    models.find((m) => m.id === selectedModelId) ??
+    imageModels.find((m) => m.id === selectedModelId);
   const activeLabel =
     activeModel?.name ?? selectedModelId.replace(/^azure\//, "") ?? "Model";
 

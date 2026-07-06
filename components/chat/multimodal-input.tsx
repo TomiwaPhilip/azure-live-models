@@ -650,6 +650,7 @@ function PureModelSelectorCompact({
 
   const selectedModel =
     activeModels.find((m: ChatModel) => m.id === selectedModelId) ??
+    dynamicImageModels.find((m) => m.id === selectedModelId) ??
     activeModels.find((m: ChatModel) => m.id === DEFAULT_CHAT_MODEL) ??
     activeModels[0];
   const [provider] = (selectedModel?.id ?? "").split("/");
@@ -792,14 +793,26 @@ function PureModelSelectorCompact({
                   <ModelSelectorGroup heading="Image models">
                     {dynamicImageModels.map((model) => {
                       const logoProvider = model.id.split("/")[0];
+                      const isSelected = model.id === selectedModelId;
                       return (
                         <ModelSelectorItem
-                          className="flex w-full cursor-default opacity-70"
+                          className={cn(
+                            "flex w-full",
+                            isSelected &&
+                              "border-b border-dashed border-foreground/50"
+                          )}
                           key={model.id}
                           onSelect={() => {
-                            // Image models can't be selected as the chat model;
-                            // they are auto-invoked when the assistant chooses
-                            // to generate an image.
+                            onModelChange?.(model.id);
+                            setCookie("chat-model", model.id);
+                            setOpen(false);
+                            setTimeout(() => {
+                              document
+                                .querySelector<HTMLTextAreaElement>(
+                                  "[data-testid='multimodal-input']"
+                                )
+                                ?.focus();
+                            }, 50);
                           }}
                           value={model.id}
                         >

@@ -3,6 +3,7 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
+  experimental_generateImage as generateImage,
   generateId,
   stepCountIs,
   streamText,
@@ -19,9 +20,10 @@ import {
 import {
   getDefaultConfiguredAzureChatModel,
   isConfiguredAzureChatModel,
+  isConfiguredAzureImageModel,
 } from "@/lib/ai/azure-models";
 import { type RequestHints, systemPrompt } from "@/lib/ai/prompts";
-import { getLanguageModel } from "@/lib/ai/providers";
+import { getImageModel, getLanguageModel } from "@/lib/ai/providers";
 import { createDocument } from "@/lib/ai/tools/create-document";
 import { editDocument } from "@/lib/ai/tools/edit-document";
 import { getWeather } from "@/lib/ai/tools/get-weather";
@@ -82,9 +84,14 @@ export async function POST(request: Request) {
       return new ChatbotError("unauthorized:chat").toResponse();
     }
 
-    const chatModel = isConfiguredAzureChatModel(selectedChatModel)
+    const isImageGenerationRequest = isConfiguredAzureImageModel(
+      selectedChatModel
+    );
+    const chatModel = isImageGenerationRequest
       ? selectedChatModel
-      : getDefaultConfiguredAzureChatModel();
+      : isConfiguredAzureChatModel(selectedChatModel)
+        ? selectedChatModel
+        : getDefaultConfiguredAzureChatModel();
 
     await checkIpRateLimit(ipAddress(request));
 
@@ -197,6 +204,64 @@ export async function POST(request: Request) {
     const stream = createUIMessageStream({
       originalMessages: isToolApprovalFlow ? uiMessages : undefined,
       execute: async ({ writer: dataStream }) => {
+        if (isImageGenerationRequest) {
+          const promptText =
+            message?.parts
+              ?.filter((p): p is { type: "text"; text: string } =>
+                Boolean(
+                  (p as { type?: string }).type === "text" &&
+                    typeof (p as { text?: unknown }).text === "string"
+                )
+              )
+              .map((p) => p.text)
+              .join("\n") ?? "";
+
+          const assistantMessageId = generateUUID();
+          dataStream.write({ type: "start", messageId: assistantMessageId });
+          dataStream.write({ type: "start-step" });
+
+          try {
+            const { image } = await generateImage({
+              model: getImageModel(chatModel),
+              prompt: promptText || "generate an image",
+              n: 1,
+            });
+
+            const mediaType = image.mediaType || "image/png";
+            const dataUrl = `data:${mediaType};base64,${image.base64}`;
+            dataStream.write({
+              type: "file",
+              url: dataUrl,
+              mediaType,
+            });
+          } catch (err) {
+            const errMsg =
+              err instanceof Error ? err.message : "Image generation failed";
+            const textId = generateUUID();
+            dataStream.write({ type: "text-start", id: textId });
+            dataStream.write({
+              type: "text-delta",
+              id: textId,
+              delta: `Image generation failed: ${errMsg}`,
+            });
+            dataStream.write({ type: "text-end", id: textId });
+          }
+
+          dataStream.write({ type: "finish-step" });
+          dataStream.write({ type: "finish" });
+
+          if (titlePromise) {
+            try {
+              const title = await titlePromise;
+              dataStream.write({ type: "data-chat-title", data: title });
+              updateChatTitleById({ chatId: id, title });
+            } catch (_) {
+              /* non-fatal */
+            }
+          }
+          return;
+        }
+
         const result = streamText({
           model: getLanguageModel(chatModel),
           system: systemPrompt({ requestHints, supportsTools }),

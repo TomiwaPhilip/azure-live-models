@@ -72,3 +72,11 @@ export function getConfiguredAzureImageModels(): ImageModel[] {
     size: "1024x1024",
   }));
 }
+
+export function isConfiguredAzureImageModel(modelId: string): boolean {
+  if (!modelId.startsWith("azure/")) {
+    return false;
+  }
+  const allowed = new Set(getConfiguredAzureImageModels().map((m) => m.id));
+  return allowed.has(modelId);
+}
