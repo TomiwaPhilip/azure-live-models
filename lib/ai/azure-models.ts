@@ -19,11 +19,13 @@ function formatDeploymentName(name: string): string {
 }
 
 export function getConfiguredAzureChatModels(): ChatModel[] {
-  const configured = parseList(process.env.AZURE_OPENAI_CHAT_DEPLOYMENTS);
-
-  if (process.env.AZURE_OPENAI_DEPLOYMENT_NAME) {
-    configured.unshift(process.env.AZURE_OPENAI_DEPLOYMENT_NAME);
-  }
+  // Both variables support a comma-separated list of deployment names so
+  // multiple Azure deployments show up in the UI. AZURE_OPENAI_DEPLOYMENT_NAME
+  // is treated as the primary/default deployment (its first entry is used as
+  // the default selection).
+  const primary = parseList(process.env.AZURE_OPENAI_DEPLOYMENT_NAME);
+  const extras = parseList(process.env.AZURE_OPENAI_CHAT_DEPLOYMENTS);
+  const configured = [...primary, ...extras];
 
   const uniqueDeployments = [...new Set(configured)];
 
